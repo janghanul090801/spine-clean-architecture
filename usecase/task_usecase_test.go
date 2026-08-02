@@ -3,11 +3,12 @@ package usecase_test
 import (
 	"context"
 	"errors"
+	"testing"
+	"time"
+
 	"github.com/janghanul090801/spine-clean-architecture/domain"
 	"github.com/janghanul090801/spine-clean-architecture/domain/mocks"
 	"github.com/janghanul090801/spine-clean-architecture/usecase"
-	"testing"
-	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
@@ -32,7 +33,7 @@ func TestFetchByUserID(t *testing.T) {
 
 		u := usecase.NewTaskUseCase(mockTaskRepository, time.Second*2)
 
-		list, err := u.FetchByUserID(context.Background(), &userID)
+		list, err := u.ListByUserID(context.Background(), &userID)
 
 		assert.NoError(t, err)
 		assert.NotNil(t, list)
@@ -46,7 +47,7 @@ func TestFetchByUserID(t *testing.T) {
 
 		u := usecase.NewTaskUseCase(mockTaskRepository, time.Second*2)
 
-		list, err := u.FetchByUserID(context.Background(), &userID)
+		list, err := u.ListByUserID(context.Background(), &userID)
 
 		assert.Error(t, err)
 		assert.Nil(t, list)

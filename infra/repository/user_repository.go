@@ -19,7 +19,7 @@ func NewUserRepository(db bun.IDB) domain.UserRepository {
 	}
 }
 
-func (r *userRepository) Create(c context.Context, user *domain.User) (*domain.User, error) {
+func (r *userRepository) Save(c context.Context, user *domain.User) (*domain.User, error) {
 	userModel := &model.UserModel{
 		ID:       uuid.New(),
 		Name:     user.Name,
@@ -37,7 +37,7 @@ func (r *userRepository) Create(c context.Context, user *domain.User) (*domain.U
 	}, err
 }
 
-func (r *userRepository) Fetch(c context.Context) ([]*domain.User, error) {
+func (r *userRepository) FindAll(c context.Context) ([]*domain.User, error) {
 	var userModels []model.UserModel
 	err := r.db.NewSelect().Model(&userModels).Scan(c)
 	if err != nil {
@@ -58,7 +58,7 @@ func (r *userRepository) Fetch(c context.Context) ([]*domain.User, error) {
 	return users, err
 }
 
-func (r *userRepository) GetByEmail(c context.Context, email string) (*domain.User, error) {
+func (r *userRepository) FindByEmail(c context.Context, email string) (*domain.User, error) {
 	var userModel model.UserModel
 	err := r.db.NewSelect().Model(&userModel).Where("email = ?", email).Limit(1).Scan(c)
 
@@ -77,7 +77,7 @@ func (r *userRepository) GetByEmail(c context.Context, email string) (*domain.Us
 	return user, err
 }
 
-func (r *userRepository) GetByID(c context.Context, id *domain.ID) (*domain.User, error) {
+func (r *userRepository) FindByID(c context.Context, id *domain.ID) (*domain.User, error) {
 	var userModel model.UserModel
 	err := r.db.NewSelect().Model(&userModel).Where("id = ?", *id).Limit(1).Scan(c)
 

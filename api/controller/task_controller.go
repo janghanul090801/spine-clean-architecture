@@ -59,7 +59,7 @@ func (tc *TaskController) Fetch(ctx context.Context, spineCtx spine.Ctx) httpx.R
 
 	userID := v.(*domain.ID)
 
-	tasks, err := tc.taskUseCase.FetchByUserID(ctx, userID)
+	tasks, err := tc.taskUseCase.ListByUserID(ctx, userID)
 	if err != nil {
 		if ok := errors.As(err, &errInfo); ok {
 			return httpx.Response[[]domain.Task]{

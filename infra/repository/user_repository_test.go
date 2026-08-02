@@ -38,14 +38,14 @@ func TestCreate(t *testing.T) {
 
 	repo := repository.NewUserRepository(db)
 
-	_, err = repo.Create(ctx, &domain.User{
+	_, err = repo.Save(ctx, &domain.User{
 		Name:     "hanul",
 		Email:    "hanul@gmail.com",
 		Password: "123456",
 	})
 	require.NoError(t, err)
 
-	u, err := repo.GetByEmail(ctx, "hanul@gmail.com")
+	u, err := repo.FindByEmail(ctx, "hanul@gmail.com")
 	require.NoError(t, err)
 	assert.Equal(t, "hanul", u.Name)
 

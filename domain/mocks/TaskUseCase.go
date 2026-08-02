@@ -47,7 +47,7 @@ func (_m *TaskUseCase) Create(c context.Context, task *domain.Task, userID *uuid
 }
 
 // FetchByUserID provides a mock function with given fields: c, userID
-func (_m *TaskUseCase) FetchByUserID(c context.Context, userID *uuid.UUID) ([]*domain.Task, error) {
+func (_m *TaskUseCase) ListByUserID(c context.Context, userID *uuid.UUID) ([]*domain.Task, error) {
 	ret := _m.Called(c, userID)
 
 	if len(ret) == 0 {

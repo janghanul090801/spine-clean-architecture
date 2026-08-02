@@ -19,7 +19,7 @@ func NewTaskRepository(db bun.IDB) domain.TaskRepository {
 	}
 }
 
-func (r *taskRepository) Create(c context.Context, task *domain.Task) (*domain.Task, error) {
+func (r *taskRepository) Save(c context.Context, task *domain.Task) (*domain.Task, error) {
 
 	taskModel := &model.TaskModel{
 		ID:     uuid.New(),
@@ -40,7 +40,7 @@ func (r *taskRepository) Create(c context.Context, task *domain.Task) (*domain.T
 	}, nil
 }
 
-func (r *taskRepository) FetchByUserID(c context.Context, userID *domain.ID) ([]*domain.Task, error) {
+func (r *taskRepository) FindAllByUserID(c context.Context, userID *domain.ID) ([]*domain.Task, error) {
 	var taskModels []model.TaskModel
 	err := r.db.NewSelect().Model(&taskModels).Where("user_id = ?", userID).Scan(c)
 	if err != nil {

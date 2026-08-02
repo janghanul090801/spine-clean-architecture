@@ -13,11 +13,11 @@ type Task struct {
 }
 
 type TaskRepository interface {
-	Create(c context.Context, task *Task) (*Task, error)
-	FetchByUserID(c context.Context, userID *ID) ([]*Task, error)
+	Save(c context.Context, task *Task) (*Task, error)
+	FindAllByUserID(c context.Context, userID *ID) ([]*Task, error)
 }
 
 type TaskUseCase interface {
 	Create(c context.Context, task *Task, userID *ID) (*Task, error)
-	FetchByUserID(c context.Context, userID *ID) ([]*Task, error)
+	ListByUserID(c context.Context, userID *ID) ([]*Task, error)
 }

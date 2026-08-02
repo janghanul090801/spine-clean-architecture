@@ -17,7 +17,7 @@ type TaskRepository struct {
 }
 
 // Create provides a mock function with given fields: c, task
-func (_m *TaskRepository) Create(c context.Context, task *domain.Task) (*domain.Task, error) {
+func (_m *TaskRepository) Save(c context.Context, task *domain.Task) (*domain.Task, error) {
 	ret := _m.Called(c, task)
 
 	if len(ret) == 0 {
@@ -47,7 +47,7 @@ func (_m *TaskRepository) Create(c context.Context, task *domain.Task) (*domain.
 }
 
 // FetchByUserID provides a mock function with given fields: c, userID
-func (_m *TaskRepository) FetchByUserID(c context.Context, userID *uuid.UUID) ([]*domain.Task, error) {
+func (_m *TaskRepository) FindAllByUserID(c context.Context, userID *uuid.UUID) ([]*domain.Task, error) {
 	ret := _m.Called(c, userID)
 
 	if len(ret) == 0 {

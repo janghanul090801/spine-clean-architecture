@@ -19,6 +19,8 @@ import (
 	"go.uber.org/zap"
 )
 
+// TODO: spine 업데이트
+
 func main() {
 	config.NewEnv()
 
