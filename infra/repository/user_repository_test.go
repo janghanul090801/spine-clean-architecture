@@ -38,7 +38,7 @@ func TestCreate(t *testing.T) {
 
 	repo := repository.NewUserRepository(db)
 
-	_, err = repo.Save(ctx, &domain.User{
+	_, err = repo.Create(ctx, &domain.User{
 		Name:     "hanul",
 		Email:    "hanul@gmail.com",
 		Password: "123456",

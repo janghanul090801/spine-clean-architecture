@@ -19,7 +19,7 @@ func NewUserRepository(db bun.IDB) domain.UserRepository {
 	}
 }
 
-func (r *userRepository) Save(c context.Context, user *domain.User) (*domain.User, error) {
+func (r *userRepository) Create(c context.Context, user *domain.User) (*domain.User, error) {
 	userModel := &model.UserModel{
 		ID:       uuid.New(),
 		Name:     user.Name,

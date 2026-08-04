@@ -19,7 +19,7 @@ func NewTaskRepository(db bun.IDB) domain.TaskRepository {
 	}
 }
 
-func (r *taskRepository) Save(c context.Context, task *domain.Task) (*domain.Task, error) {
+func (r *taskRepository) Create(c context.Context, task *domain.Task) (*domain.Task, error) {
 
 	taskModel := &model.TaskModel{
 		ID:     uuid.New(),
