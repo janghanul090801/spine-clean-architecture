@@ -2,8 +2,10 @@ package interceptor
 
 import (
 	"errors"
+	"net/http"
 
 	"github.com/NARUBROWN/spine/core"
+	spinectx "github.com/NARUBROWN/spine/pkg/spine"
 	"github.com/uptrace/bun"
 )
 
@@ -15,38 +17,48 @@ func NewTxInterceptor(db *bun.DB) *TxInterceptor {
 	return &TxInterceptor{db: db}
 }
 
-func (i *TxInterceptor) PreHandle(ctx core.ExecutionContext, _ core.HandlerMeta) error {
-	reqCtx := ctx.Context()
-	if reqCtx == nil {
-		return errors.New("execution context has no request context")
+func (*TxInterceptor) Constructor(db *bun.DB) *TxInterceptor {
+	return NewTxInterceptor(db)
+}
+
+func (i *TxInterceptor) PreHandle(ctx spinectx.Ctx, _ core.HandlerMeta) error {
+	request, ok := ctx.HTTPRequestContext()
+	if !ok {
+		return errors.New("HTTP request context unavailable")
 	}
 
-	tx, err := i.db.BeginTx(reqCtx, nil)
+	switch request.Method() {
+	case http.MethodGet, http.MethodHead, http.MethodOptions:
+		return nil
+	}
+
+	tx, err := i.db.BeginTx(ctx.ExecutionContext().Context(), nil)
 	if err != nil {
 		return err
 	}
 
-	ctx.Set("tx", tx)
+	ctx.ExecutionContext().Set("tx", tx)
 	return nil
 }
 
-func (i *TxInterceptor) PostHandle(core.ExecutionContext, core.HandlerMeta) {}
+func (*TxInterceptor) PostHandle(spinectx.Ctx, core.HandlerMeta) {}
 
-func (i *TxInterceptor) AfterCompletion(ctx core.ExecutionContext, _ core.HandlerMeta, err error) {
-	v, ok := ctx.Get("tx")
+func (i *TxInterceptor) BeforeResponse(ctx spinectx.Ctx, _ core.HandlerMeta, executionErr error) error {
+	value, ok := ctx.ExecutionContext().Get("tx")
 	if !ok {
-		return
+		return nil
 	}
 
-	tx, ok := v.(*bun.Tx)
+	tx, ok := value.(bun.Tx)
 	if !ok {
-		return
+		return errors.New("transaction has unexpected type")
 	}
 
-	if err != nil {
-		_ = tx.Rollback()
-		return
+	if executionErr != nil {
+		return tx.Rollback()
 	}
 
-	_ = tx.Commit()
+	return tx.Commit()
 }
+
+func (*TxInterceptor) AfterCompletion(spinectx.Ctx, core.HandlerMeta, error) {}

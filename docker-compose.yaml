@@ -26,15 +26,3 @@ services:
     volumes:
       - ./tmp/db-data:/var/lib/postgresql/data
 
-  postgres_test:
-    image: postgres:17
-    container_name: postgres-spine-test
-    ports:
-      - 5434:5432
-    restart: always
-    environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: test_db
-    volumes:
-      - ./tmp/db-data-test:/var/lib/postgresql/data

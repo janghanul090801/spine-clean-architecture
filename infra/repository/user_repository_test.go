@@ -2,54 +2,73 @@ package repository_test
 
 import (
 	"context"
-	"database/sql"
 	"testing"
+	"time"
 
+	"github.com/DATA-DOG/go-sqlmock"
+	"github.com/google/uuid"
 	"github.com/janghanul090801/spine-clean-architecture/domain"
-	"github.com/janghanul090801/spine-clean-architecture/infra/model"
 	"github.com/janghanul090801/spine-clean-architecture/infra/repository"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"github.com/uptrace/bun"
 	"github.com/uptrace/bun/dialect/pgdialect"
-
-	_ "github.com/lib/pq"
 )
 
-func TestCreate(t *testing.T) {
-	ctx := context.Background()
+func newMockDB(t *testing.T) (*bun.DB, sqlmock.Sqlmock) {
+	t.Helper()
 
-	dsn := "postgres://postgres:postgres@localhost:5434/test_db?sslmode=disable"
-	sqldb, err := sql.Open("postgres", dsn)
+	sqldb, mock, err := sqlmock.New()
 	require.NoError(t, err)
 
 	db := bun.NewDB(sqldb, pgdialect.New())
+	t.Cleanup(func() {
+		_ = db.Close()
+	})
 
-	_, err = db.NewCreateTable().
-		Model((*model.UserModel)(nil)).
-		IfNotExists().
-		Exec(ctx)
-	require.NoError(t, err)
+	return db, mock
+}
 
-	_, err = db.NewTruncateTable().
-		Model((*model.UserModel)(nil)).
-		Exec(ctx)
-	require.NoError(t, err)
-
+func TestUserRepositoryCreate(t *testing.T) {
+	ctx := context.Background()
+	db, mock := newMockDB(t)
 	repo := repository.NewUserRepository(db)
 
-	_, err = repo.Create(ctx, &domain.User{
+	createdAt := time.Now()
+	mock.ExpectQuery(`INSERT INTO "users" \("id", "name", "email", "password", "created_at"\) VALUES \('.*', 'hanul', 'hanul@gmail.com', '123456', DEFAULT\) RETURNING "created_at"`).
+		WillReturnRows(sqlmock.NewRows([]string{"created_at"}).AddRow(createdAt))
+
+	user, err := repo.Create(ctx, &domain.User{
 		Name:     "hanul",
 		Email:    "hanul@gmail.com",
 		Password: "123456",
 	})
-	require.NoError(t, err)
 
-	u, err := repo.FindByEmail(ctx, "hanul@gmail.com")
 	require.NoError(t, err)
-	assert.Equal(t, "hanul", u.Name)
+	assert.Equal(t, "hanul", user.Name)
+	assert.Equal(t, "hanul@gmail.com", user.Email)
+	assert.Equal(t, createdAt, user.CreatedAt)
+	require.NoError(t, mock.ExpectationsWereMet())
+}
 
-	t.Cleanup(func() {
-		_, _ = db.NewTruncateTable().Table("users").Exec(ctx)
-	})
+func TestUserRepositoryFindByEmail(t *testing.T) {
+	ctx := context.Background()
+	db, mock := newMockDB(t)
+	repo := repository.NewUserRepository(db)
+
+	id := uuid.New()
+	createdAt := time.Now()
+	mock.ExpectQuery(`SELECT .* FROM "users" AS "user_model" WHERE .*hanul@gmail.com.* LIMIT 1`).
+		WillReturnRows(sqlmock.NewRows([]string{
+			"id", "name", "email", "password", "created_at",
+		}).AddRow(id.String(), "hanul", "hanul@gmail.com", "123456", createdAt))
+
+	user, err := repo.FindByEmail(ctx, "hanul@gmail.com")
+
+	require.NoError(t, err)
+	assert.Equal(t, id, uuid.UUID(user.ID))
+	assert.Equal(t, "hanul", user.Name)
+	assert.Equal(t, "hanul@gmail.com", user.Email)
+	assert.Equal(t, createdAt, user.CreatedAt)
+	require.NoError(t, mock.ExpectationsWereMet())
 }

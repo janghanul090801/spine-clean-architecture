@@ -19,6 +19,13 @@ func NewProfileUseCase(userRepository domain.UserRepository, timeout time.Durati
 	}
 }
 
+func (*profileUseCase) Constructor(userRepository domain.UserRepository, timeout time.Duration) domain.ProfileUseCase {
+	return &profileUseCase{
+		userRepository: userRepository,
+		contextTimeout: timeout,
+	}
+}
+
 func (pu *profileUseCase) GetProfileByID(c context.Context, userID *domain.ID) (*domain.Profile, error) {
 	ctx, cancel := context.WithTimeout(c, pu.contextTimeout)
 	defer cancel()

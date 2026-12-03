@@ -1,0 +1,9 @@
+module = "github.com/janghanul090801/spine-clean-architecture"
+entrypoint = "./cmd"
+composition = "./application"
+port = 8080
+layout = "legacy"
+platform = "echo"
+websocket_platform = "none"
+validator = "playground"
+frontend_enabled = false

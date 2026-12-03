@@ -1,6 +1,7 @@
 package interceptor
 
 import (
+	"context"
 	"os"
 	"strings"
 
@@ -16,6 +17,9 @@ func NewCORSInterceptor() core.Interceptor {
 		AllowMethods:     []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
 		AllowHeaders:     []string{"Content-Type", "Authorization"},
 		AllowCredentials: true,
+		AllowOrigin: func(_ context.Context, origin string) (bool, error) {
+			return matchesWildcardOrigin(origins, origin), nil
+		},
 	})
 }
 
@@ -30,4 +34,17 @@ func getAllowedOrigins() []string {
 		"https://ana.st",
 		"https://*.ana.st",
 	}
+}
+
+func matchesWildcardOrigin(patterns []string, origin string) bool {
+	for _, pattern := range patterns {
+		prefix, suffix, found := strings.Cut(pattern, "*")
+		if !found {
+			continue
+		}
+		if strings.HasPrefix(origin, prefix) && strings.HasSuffix(origin, suffix) {
+			return true
+		}
+	}
+	return false
 }

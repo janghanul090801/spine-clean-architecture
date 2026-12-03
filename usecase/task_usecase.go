@@ -7,19 +7,26 @@ import (
 	"github.com/janghanul090801/spine-clean-architecture/domain"
 )
 
-type taskUseCase struct {
+type TaskUseCase struct {
 	taskRepository domain.TaskRepository
 	contextTimeout time.Duration
 }
 
 func NewTaskUseCase(taskRepository domain.TaskRepository, timeout time.Duration) domain.TaskUseCase {
-	return &taskUseCase{
+	return &TaskUseCase{
 		taskRepository: taskRepository,
 		contextTimeout: timeout,
 	}
 }
 
-func (tu *taskUseCase) Create(c context.Context, task *domain.Task, userID *domain.ID) (*domain.Task, error) {
+func (*TaskUseCase) Constructor(taskRepository domain.TaskRepository, timeout time.Duration) domain.TaskUseCase {
+	return &TaskUseCase{
+		taskRepository: taskRepository,
+		contextTimeout: timeout,
+	}
+}
+
+func (tu *TaskUseCase) Create(c context.Context, task *domain.Task, userID *domain.ID) (*domain.Task, error) {
 	ctx, cancel := context.WithTimeout(c, tu.contextTimeout)
 	defer cancel()
 	task.UserID = *userID
@@ -32,7 +39,7 @@ func (tu *taskUseCase) Create(c context.Context, task *domain.Task, userID *doma
 	return t, nil
 }
 
-func (tu *taskUseCase) ListByUserID(c context.Context, userID *domain.ID) ([]*domain.Task, error) {
+func (tu *TaskUseCase) ListByUserID(c context.Context, userID *domain.ID) ([]*domain.Task, error) {
 	ctx, cancel := context.WithTimeout(c, tu.contextTimeout)
 	defer cancel()
 	tasks, err := tu.taskRepository.FindAllByUserID(ctx, userID)

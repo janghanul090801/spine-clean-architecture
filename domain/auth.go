@@ -3,18 +3,18 @@ package domain
 import "context"
 
 type LoginRequest struct {
-	Email    string `form:"email" binding:"required,email"`
-	Password string `form:"password" binding:"required"`
+	Email    string `form:"email" json:"email" binding:"required,email" validate:"required,email"`
+	Password string `form:"password" json:"password" binding:"required" validate:"required"`
 }
 
 type RefreshTokenRequest struct {
-	RefreshToken string `form:"refreshToken" binding:"required"`
+	RefreshToken string `form:"refreshToken" json:"refreshToken" binding:"required" validate:"required"`
 }
 
 type SignupRequest struct {
-	Name     string `form:"name" binding:"required"`
-	Email    string `form:"email" binding:"required,email"`
-	Password string `form:"password" binding:"required"`
+	Name     string `form:"name" json:"name" binding:"required" validate:"required"`
+	Email    string `form:"email" json:"email" binding:"required,email" validate:"required,email"`
+	Password string `form:"password" json:"password" binding:"required" validate:"required"`
 }
 
 type AuthResponse struct {

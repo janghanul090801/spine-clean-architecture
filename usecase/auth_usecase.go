@@ -12,19 +12,26 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
-type authUseCase struct {
+type AuthUseCase struct {
 	userRepository domain.UserRepository
 	contextTimeout time.Duration
 }
 
 func NewAuthUseCase(userRepository domain.UserRepository, timeout time.Duration) domain.AuthUseCase {
-	return &authUseCase{
+	return &AuthUseCase{
 		userRepository: userRepository,
 		contextTimeout: timeout,
 	}
 }
 
-func (u *authUseCase) Register(c context.Context, name, email, password string) (*domain.User, error) {
+func (*AuthUseCase) Constructor(userRepository domain.UserRepository, timeout time.Duration) domain.AuthUseCase {
+	return &AuthUseCase{
+		userRepository: userRepository,
+		contextTimeout: timeout,
+	}
+}
+
+func (u *AuthUseCase) Register(c context.Context, name, email, password string) (*domain.User, error) {
 	ctx, cancel := context.WithTimeout(c, u.contextTimeout)
 	defer cancel()
 
@@ -53,7 +60,7 @@ func (u *authUseCase) Register(c context.Context, name, email, password string) 
 	return user, nil
 }
 
-func (u *authUseCase) Login(c context.Context, email, password string) (*domain.User, error) {
+func (u *AuthUseCase) Login(c context.Context, email, password string) (*domain.User, error) {
 	ctx, cancel := context.WithTimeout(c, u.contextTimeout)
 	defer cancel()
 
@@ -69,7 +76,7 @@ func (u *authUseCase) Login(c context.Context, email, password string) (*domain.
 	return user, nil
 }
 
-func (u *authUseCase) CreateAccessAndRefreshToken(c context.Context, user *domain.User) (string, string, error) {
+func (u *AuthUseCase) CreateAccessAndRefreshToken(c context.Context, user *domain.User) (string, string, error) {
 	access, err := token.CreateAccessToken(user, config.E.AccessTokenSecret, config.E.AccessTokenExpiryHour)
 	if err != nil {
 		return "", "", domain.NewInternalServerError(err)
@@ -83,7 +90,7 @@ func (u *authUseCase) CreateAccessAndRefreshToken(c context.Context, user *domai
 	return access, refresh, nil
 }
 
-func (u *authUseCase) ExtractUserFromRefreshToken(c context.Context, requestToken string) (*domain.User, error) {
+func (u *AuthUseCase) ExtractUserFromRefreshToken(c context.Context, requestToken string) (*domain.User, error) {
 	id, err := token.ExtractIDFromToken(requestToken, config.E.RefreshTokenSecret)
 	if err != nil {
 		return nil, domain.Error{

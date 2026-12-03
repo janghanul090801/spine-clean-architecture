@@ -3,6 +3,7 @@ package usecase_test
 import (
 	"context"
 	"errors"
+	"net/http"
 	"testing"
 	"time"
 
@@ -12,47 +13,97 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
 )
 
-func TestFetchByUserID(t *testing.T) {
-	mockTaskRepository := new(mocks.TaskRepository)
+const testContextTimeout = 2 * time.Second
+
+func TestTaskUseCaseListByUserID(t *testing.T) {
 	userID := domain.NewID()
 
 	t.Run("success", func(t *testing.T) {
-
-		mockTask := domain.Task{
+		task := &domain.Task{
 			ID:     domain.NewID(),
 			Title:  "Test Title",
 			UserID: userID,
 		}
 
-		mockListTask := make([]*domain.Task, 0)
-		mockListTask = append(mockListTask, &mockTask)
+		repository := mocks.NewTaskRepository(t)
+		repository.
+			On("FindAllByUserID", mock.Anything, &userID).
+			Return([]*domain.Task{task}, nil).
+			Once()
 
-		mockTaskRepository.On("FetchByUserID", mock.Anything, &userID).Return(mockListTask, nil).Once()
+		taskUseCase := usecase.NewTaskUseCase(repository, testContextTimeout)
 
-		u := usecase.NewTaskUseCase(mockTaskRepository, time.Second*2)
+		tasks, err := taskUseCase.ListByUserID(context.Background(), &userID)
 
-		list, err := u.ListByUserID(context.Background(), &userID)
-
-		assert.NoError(t, err)
-		assert.NotNil(t, list)
-		assert.Len(t, list, len(mockListTask))
-
-		mockTaskRepository.AssertExpectations(t)
+		require.NoError(t, err)
+		require.Len(t, tasks, 1)
+		assert.Equal(t, task, tasks[0])
 	})
 
-	t.Run("error", func(t *testing.T) {
-		mockTaskRepository.On("FetchByUserID", mock.Anything, &userID).Return(nil, errors.New("unexpected")).Once()
+	t.Run("repository error", func(t *testing.T) {
+		repository := mocks.NewTaskRepository(t)
+		repository.
+			On("FindAllByUserID", mock.Anything, &userID).
+			Return(nil, errors.New("unexpected")).
+			Once()
 
-		u := usecase.NewTaskUseCase(mockTaskRepository, time.Second*2)
+		taskUseCase := usecase.NewTaskUseCase(repository, testContextTimeout)
 
-		list, err := u.ListByUserID(context.Background(), &userID)
+		tasks, err := taskUseCase.ListByUserID(context.Background(), &userID)
 
-		assert.Error(t, err)
-		assert.Nil(t, list)
+		assert.Nil(t, tasks)
+		require.Error(t, err)
 
-		mockTaskRepository.AssertExpectations(t)
+		var domainErr *domain.Error
+		require.ErrorAs(t, err, &domainErr)
+		assert.Equal(t, http.StatusInternalServerError, domainErr.StatusCode)
+	})
+}
+
+func TestTaskUseCaseCreate(t *testing.T) {
+	userID := domain.NewID()
+
+	t.Run("success", func(t *testing.T) {
+		task := &domain.Task{
+			ID:    domain.NewID(),
+			Title: "Test Title",
+		}
+
+		repository := mocks.NewTaskRepository(t)
+		repository.
+			On("Create", mock.Anything, mock.MatchedBy(func(created *domain.Task) bool {
+				return created.Title == task.Title && created.UserID == userID
+			})).
+			Return(task, nil).
+			Once()
+
+		taskUseCase := usecase.NewTaskUseCase(repository, testContextTimeout)
+
+		created, err := taskUseCase.Create(context.Background(), &domain.Task{Title: task.Title}, &userID)
+
+		require.NoError(t, err)
+		assert.Equal(t, task, created)
 	})
 
+	t.Run("repository error", func(t *testing.T) {
+		repository := mocks.NewTaskRepository(t)
+		repository.
+			On("Create", mock.Anything, mock.AnythingOfType("*domain.Task")).
+			Return(nil, errors.New("unexpected")).
+			Once()
+
+		taskUseCase := usecase.NewTaskUseCase(repository, testContextTimeout)
+
+		created, err := taskUseCase.Create(context.Background(), &domain.Task{Title: "Test Title"}, &userID)
+
+		assert.Nil(t, created)
+		require.Error(t, err)
+
+		var domainErr *domain.Error
+		require.ErrorAs(t, err, &domainErr)
+		assert.Equal(t, http.StatusInternalServerError, domainErr.StatusCode)
+	})
 }

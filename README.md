@@ -235,4 +235,23 @@ make test
   }
   ```
 
+## Spine CLI / OpenAPI
+
+The project is configured for Spine CLI `v0.4.4`, Spine `v0.7.5`, and Go `1.27`.
+
+- Application assembly lives in `application/application.go` (`BuildApplication`).
+- `spine.toml` declares the entrypoint (`./cmd`), composition root (`./application`), and the `playground` DTO validator.
+- Request DTOs declare rules with `validate` tags; invalid input is rejected with `400 Bad Request` before the handler runs.
+- Runtime OpenAPI is enabled at `GET /openapi.json`.
+
+```bash
+spine contract check
+spine verify
+spine contract export --format openapi --source static --output openapi.json
+```
+
+> After upgrading Go, rebuild the CLI with the same toolchain
+> (`go install github.com/NARUBROWN/spine-cli/cmd/spine@v0.4.4`) so its
+> source-processing packages match the project's Go version.
+
 [Spine]: https://github.com/NARUBROWN/spine

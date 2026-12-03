@@ -1,12 +1,13 @@
 package interceptor
 
 import (
-	"github.com/NARUBROWN/spine/pkg/httperr"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/NARUBROWN/spine/core"
+	"github.com/NARUBROWN/spine/pkg/httperr"
+	spinectx "github.com/NARUBROWN/spine/pkg/spine"
 	"golang.org/x/time/rate"
 )
 
@@ -57,23 +58,15 @@ func (rl *RateLimitInterceptor) cleanupVisitors() {
 	}
 }
 
-func (rl *RateLimitInterceptor) PreHandle(ctx core.ExecutionContext, _ core.HandlerMeta) error {
+func (rl *RateLimitInterceptor) PreHandle(ctx spinectx.Ctx, _ core.HandlerMeta) error {
 	ip := "unknown"
-	if reqCtx := ctx.Context(); reqCtx != nil {
-		if ipVal := reqCtx.Value("remote_addr"); ipVal != nil {
-			if ipStr, ok := ipVal.(string); ok {
-				ip = ipStr
-			}
-		}
-	}
-
-	if ip == "unknown" {
-		if forwarded := ctx.Header("X-Forwarded-For"); forwarded != "" {
+	if request, ok := ctx.HTTPRequestContext(); ok {
+		if forwarded := request.Header("X-Forwarded-For"); forwarded != "" {
 			ips := strings.Split(forwarded, ",")
 			if len(ips) > 0 {
 				ip = strings.TrimSpace(ips[0])
 			}
-		} else if realIP := ctx.Header("X-Real-IP"); realIP != "" {
+		} else if realIP := request.Header("X-Real-IP"); realIP != "" {
 			ip = realIP
 		}
 	}
@@ -81,25 +74,19 @@ func (rl *RateLimitInterceptor) PreHandle(ctx core.ExecutionContext, _ core.Hand
 	limiter := rl.getVisitor(ip)
 
 	if !limiter.Allow() {
-		if rwAny, ok := ctx.Get("spine.response_writer"); ok {
-			if rw, ok := rwAny.(core.ResponseWriter); ok {
-				rw.WriteJSON(429, map[string]string{
-					"error":   "RATE_LIMIT_EXCEEDED",
-					"message": "Rate limit exceeded",
-				})
-				return core.ErrAbortPipeline
-			}
-		}
 		return &httperr.HTTPError{
 			Status:  429,
 			Message: "Rate limit exceeded",
-			Cause:   nil,
 		}
 	}
 
 	return nil
 }
 
-func (rl *RateLimitInterceptor) PostHandle(core.ExecutionContext, core.HandlerMeta) {}
+func (*RateLimitInterceptor) PostHandle(spinectx.Ctx, core.HandlerMeta) {}
 
-func (rl *RateLimitInterceptor) AfterCompletion(core.ExecutionContext, core.HandlerMeta, error) {}
+func (*RateLimitInterceptor) BeforeResponse(spinectx.Ctx, core.HandlerMeta, error) error {
+	return nil
+}
+
+func (*RateLimitInterceptor) AfterCompletion(spinectx.Ctx, core.HandlerMeta, error) {}

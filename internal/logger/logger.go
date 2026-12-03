@@ -2,8 +2,9 @@ package logger
 
 import (
 	"fmt"
-	"github.com/janghanul090801/spine-clean-architecture/config"
 	"os"
+
+	"github.com/janghanul090801/spine-clean-architecture/config"
 
 	"go.uber.org/zap"
 	"go.uber.org/zap/zapcore"
@@ -12,12 +13,12 @@ import (
 var Logger *zap.Logger
 
 func InitLogger(env *config.Env) error {
-	config := zap.NewProductionEncoderConfig()
-	config.EncodeTime = zapcore.ISO8601TimeEncoder
-	config.EncodeLevel = zapcore.CapitalLevelEncoder
+	encoderConfig := zap.NewProductionEncoderConfig()
+	encoderConfig.EncodeTime = zapcore.ISO8601TimeEncoder
+	encoderConfig.EncodeLevel = zapcore.CapitalLevelEncoder
 
-	fileEncoder := zapcore.NewJSONEncoder(config)
-	consoleEncoder := zapcore.NewConsoleEncoder(config)
+	fileEncoder := zapcore.NewJSONEncoder(encoderConfig)
+	consoleEncoder := zapcore.NewConsoleEncoder(encoderConfig)
 
 	logFile, err := os.OpenFile(fmt.Sprintf("%s.log", env.LogFile), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0644)
 	if err != nil {

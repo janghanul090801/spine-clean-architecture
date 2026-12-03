@@ -12,6 +12,10 @@ type Task struct {
 	CreatedAt time.Time `json:"created_at"`
 }
 
+type CreateTaskRequest struct {
+	Title string `form:"title" json:"title" validate:"required"`
+}
+
 type TaskRepository interface {
 	Create(c context.Context, task *Task) (*Task, error)
 	FindAllByUserID(c context.Context, userID *ID) ([]*Task, error)

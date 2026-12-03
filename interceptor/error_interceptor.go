@@ -3,10 +3,12 @@ package interceptor
 import (
 	"database/sql"
 	"errors"
-	"github.com/NARUBROWN/spine/pkg/httperr"
-	"github.com/janghanul090801/spine-clean-architecture/internal/logger"
 
+	validation "github.com/NARUBROWN/spine/contract/validator"
 	"github.com/NARUBROWN/spine/core"
+	"github.com/NARUBROWN/spine/pkg/httperr"
+	spinectx "github.com/NARUBROWN/spine/pkg/spine"
+	"github.com/janghanul090801/spine-clean-architecture/internal/logger"
 	"go.uber.org/zap"
 )
 
@@ -20,19 +22,22 @@ func NewErrorInterceptor() *ErrorInterceptor {
 	}
 }
 
-func (i *ErrorInterceptor) PreHandle(core.ExecutionContext, core.HandlerMeta) error {
+func (*ErrorInterceptor) PreHandle(spinectx.Ctx, core.HandlerMeta) error {
 	return nil
 }
 
-func (i *ErrorInterceptor) PostHandle(core.ExecutionContext, core.HandlerMeta) {}
+func (*ErrorInterceptor) PostHandle(spinectx.Ctx, core.HandlerMeta) {}
 
-func (i *ErrorInterceptor) AfterCompletion(ctx core.ExecutionContext, meta core.HandlerMeta, err error) {
+func (*ErrorInterceptor) BeforeResponse(spinectx.Ctx, core.HandlerMeta, error) error {
+	return nil
+}
+
+func (i *ErrorInterceptor) AfterCompletion(ctx spinectx.Ctx, meta core.HandlerMeta, err error) {
 	if err == nil {
 		return
 	}
 
-	var appErr *httperr.HTTPError
-	if errors.As(err, &appErr) {
+	if _, ok := errors.AsType[*httperr.HTTPError](err); ok {
 		return
 	}
 
@@ -40,11 +45,21 @@ func (i *ErrorInterceptor) AfterCompletion(ctx core.ExecutionContext, meta core.
 		return
 	}
 
-	i.logger.Error("Unexpected error",
-		zap.Error(err),
-		zap.String("method", ctx.Method()),
-		zap.String("path", ctx.Path()),
-		zap.String("controller", meta.ControllerType.Name()),
-		zap.String("handler", meta.Method.Name),
-	)
+	if _, ok := validation.AsError(err); ok {
+		return
+	}
+
+	fields := []zap.Field{zap.Error(err)}
+	if request, ok := ctx.HTTPRequestContext(); ok {
+		fields = append(fields,
+			zap.String("method", request.Method()),
+			zap.String("path", request.Path()),
+		)
+	}
+	if meta.ControllerType != nil {
+		fields = append(fields, zap.String("controller", meta.ControllerType.Name()))
+	}
+	fields = append(fields, zap.String("handler", meta.MethodName))
+
+	i.logger.Error("Unexpected error", fields...)
 }
